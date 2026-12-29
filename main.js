@@ -30,7 +30,7 @@ function trackScroll(){
     links.forEach((a,k)=>k===i?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'));
     active=i
   }
-  if(y>20)skip()
+  if(y>20)skip();window.dispatchEvent(new Event('chapterposition'))
 }
 window.addEventListener('scroll',trackScroll,{passive:true});
 window.addEventListener('resize',trackScroll);
@@ -46,7 +46,7 @@ const dots=[[12,40],[50,16.5],[88,40]];
 let automatic=true,phase=-1;
 function setTime(i,follow=false){
  automatic=follow; phase=i;
- root.dataset.season=phases[i];
+ root.dataset.season=phases[i];window.dispatchEvent(new Event('season'));
  tabs.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
  auto.setAttribute('aria-pressed',String(automatic));
  $('#auto span').textContent=automatic?'随当地时间':'恢复自动';
@@ -87,46 +87,173 @@ scatter.forEach(([x,y,w,d],i)=>{
 });
 const movie=$('video'), audio=$('#audio'),caption=$('#caption'),listen=$('#listen');
 const lines={"hello":"你好呀，我是木芙蓉。","festival":"你知道吗？到了花朝，人们会把彩绸系在花枝上，替百花庆生。我呀，最喜欢这一天了。","day":"随着花朵开放，花瓣里的花青素慢慢积累，颜色也就越来越深啦。怎么样，是不是很神奇？","sleeve":"被你发现啦？你仔细看看，袖口那些层层叠叠的纹样，像不像我盛开时的花瓣？","greet":"又见面啦，这一次，想和我聊些什么呢？","reward":"拾了这么多花呀……可以分我一朵吗？","touch":"嗯？我在听呢。","goodbye":"下次花开，也要来见我呀。"};
+Object.assign(lines,{"D07":"这里是我们的芙蓉小筑。你看，花瓣舒展开来，也就成了一处可以停留、相逢的小小空间。","D08":"风吹落了几片芙蓉花瓣。要不要陪我一起，把它们拾起来呀？","D09":"有些花开在枝头，有些花，留在了衣袖、团扇和书签上。这里，还藏着许多关于我的小秘密。"});
+window.addEventListener('season',()=>{if(!$('#dream').open)sound.mix()});
 let clip='',ticket=0,voiceMode='manual',lastKey='',lastTime=-Infinity;
+let tour,voiceWatch,voiceDone;
+const sound=(()=>{
+ const tracks=new Map(),names=['morning','noon','evening','game'];
+ let enabled=false,muted=false,inGame=false,rest=false,film=false,duck=false;
+ let fade=0,release,notice,ctx,fxBus,lastFx=-1,fx=new Set(),selected='';
+ const music=$('#music'),mute=$('#mute');
+ function info(s){
+   clearTimeout(notice);$('#hint').textContent=s;$('#hint').hidden=false;
+   notice=setTimeout(()=>$('#hint').hidden=true,3500)
+ }
+ function controls(){
+   for(const [el,on,label] of [[music,enabled,enabled?'关闭背景音乐':'开启背景音乐'],[mute,muted,muted?'恢复声音':'全部静音']]){
+     el.setAttribute('aria-pressed',String(on));el.setAttribute('aria-label',label);el.title=label
+   }
+   $('#gameMute').textContent=mute.title;$('#gameMusic').textContent=enabled?'关闭音乐':'开启音乐'
+ }
+ function unlock(){
+   try{
+     if(!ctx){
+       ctx=new (window.AudioContext||window.webkitAudioContext)();
+       fxBus=ctx.createGain();fxBus.connect(ctx.destination);
+     }
+     if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+   }catch{}
+ }
+ function channel(name){
+   if(tracks.has(name))return tracks.get(name);
+   const el=new Audio();el.loop=true;el.preload='none';
+   let gain=null;
+   if(ctx&&ctx.state!=='closed'){
+     try{
+       const g=ctx.createGain();g.gain.value=0;g.connect(ctx.destination);
+       ctx.createMediaElementSource(el).connect(g);gain=g.gain
+     }catch{}
+   }
+   el.src='assets/audio/bgm/'+name+'.mp3';
+   const item={el,level:0,set(v){this.level=v;if(gain)gain.value=v;else el.volume=v}};
+   item.set(0);tracks.set(name,item);return item
+ }
+ function mix(ms=420){
+   cancelAnimationFrame(fade);
+   const need=enabled&&!document.hidden&&!muted&&!film&&!rest;
+   const name=need?names[inGame?3:phase]:'';
+   const change=selected!==name;
+   selected=name;
+   if(name){
+     const {el}=channel(name);
+     if(el.paused){
+       if(el.error)el.load();
+       el.play().catch(e=>{
+         if(name!==selected||e.name==='AbortError')return;
+         enabled=false;controls();mix(0);info('暂时听不到乐声，请轻触音符重试。')
+       })
+     }
+   }
+   const levels=Array.from(tracks,([k,t])=>[t,t.level,k===name?(inGame?.26:.2)*(duck?.2:1):0]);
+   const start=performance.now();
+   if(change&&ms&&name)ms=1700;
+   function step(now){
+     const p=ms?Math.min(1,(now-start)/ms):1, ease=p*p*(3-2*p);
+     for(const [t,from,to] of levels){
+       t.set(Math.max(0,from+(to-from)*ease));
+       if(!to&&(p===1||from===0))t.el.pause()
+     }
+     if(p<1)fade=requestAnimationFrame(step)
+   }
+   step(start)
+ }
+ function hush(){
+   for(const o of fx)o.stop();
+   fx.clear()
+ }
+ function talking(on){
+   clearTimeout(release);
+   if(on){duck=true;mix(240)}
+   else if(duck)release=setTimeout(()=>{duck=false;mix(720)},380)
+ }
+ function effect(kind,chain=0){
+   if(!ctx||!fxBus||muted||film||document.hidden||rest)return;
+   const now=ctx.currentTime;
+   if(now-lastFx<.095||fx.size>=6)return;
+   lastFx=now;
+   const notes=kind==='start'?[587,880]:kind==='end'?[659,784,988]:[[587],[659],[784],[880],[988]][Math.min(4,chain-1)];
+   notes.forEach((f,i)=>{
+     for(const h of [1,2.01]){
+       const at=now+i*.105,osc=ctx.createOscillator(),g=ctx.createGain();
+       osc.frequency.setValueAtTime(f*h*1.025,at);osc.frequency.exponentialRampToValueAtTime(f*h,at+.028);
+       g.gain.setValueAtTime(.00001,at);g.gain.linearRampToValueAtTime((h===1?.047:.009)*(clip?.32:1),at+.009);
+       g.gain.exponentialRampToValueAtTime(.00001,at+.36/h);
+       osc.connect(g);g.connect(fxBus);fx.add(osc);
+       osc.onended=()=>{fx.delete(osc);osc.disconnect();g.disconnect()};
+       osc.start(at);osc.stop(at+.38)
+     }
+   })
+ }
+ music.onclick=$('#gameMusic').onclick=()=>{unlock();enabled=!enabled;controls();mix(550);if(enabled&&muted)info('已选好乐曲，恢复声音后即可聆听。')};
+ let wasMuted=false;
+ mute.onclick=$('#gameMute').onclick=()=>{
+   muted=!muted;
+   if(muted){wasMuted=movie.muted;hush();stopVoice()}
+   movie.muted=muted||wasMuted;audio.muted=muted;
+   controls();mix(muted?0:500)
+ };
+ movie.addEventListener('volumechange',()=>{if(muted&&!movie.muted)movie.muted=true});
+ function cinema(on){
+   film=on;
+   if(on){stopVoice();hush()}
+   mix(on?0:550)
+ }
+ movie.addEventListener('play',()=>cinema(true));
+ for(const ev of ['pause','ended','error'])movie.addEventListener(ev,()=>{if(movie.paused||movie.error)cinema(false)});
+ document.addEventListener('visibilitychange',()=>{
+   if(document.hidden){tour?.pause();movie.pause();if(!tour?.ownsVoice())stopVoice();hush()}
+   mix(document.hidden?0:550)
+ });
+ controls();
+ return {mix,unlock,talking,effect,get muted(){return muted},game(status){
+   inGame=status==='running'||status==='paused';rest=status==='paused';
+   if(status!=='running')hush();
+   mix(rest?0:550);
+   if(status==='finished')effect('end');
+   tour?.game(status)
+ }}
+})();
 try{if(sessionStorage.getItem('huazhao-muted')==='1')voiceMode='mute'}catch{}
 function syncVoice(){
  const label=voiceMode==='mute'?'原声已关':voiceMode==='on'?'原声已开':'花神原声';
  listen.querySelector('span').textContent=label;
  listen.setAttribute('aria-pressed',String(voiceMode==='on'));
- listen.setAttribute('aria-label',voiceMode==='on'?'关闭花神原声':'开启花神原声');
+ listen.title=voiceMode==='on'?'关闭花神原声':'开启花神原声';
+ listen.setAttribute('aria-label',listen.title);
  listen.dataset.playing=String(!!clip);
 }
-function stopVoice(){
- ++ticket;audio.onended=null;audio.onerror=null;audio.pause();clip='';caption.hidden=true;syncVoice()
+function stopVoice(ok=false){
+ const done=voiceDone;voiceDone=null;
+ ++ticket;clearTimeout(voiceWatch);audio.onended=audio.onerror=audio.onwaiting=audio.onplaying=audio.onpause=null;
+ audio.pause();clip='';caption.hidden=true;syncVoice();sound.talking(false);
+ if(done)done(ok===true)
 }
-function speak(key,after,ambient=false){
- if(voiceMode==='mute'||(ambient&&(voiceMode!=='on'||clip||!movie.paused||document.hidden))){
-  if(after)after();return
+function speak(key,after,ambient=false,guided=false){
+ if(sound.muted||voiceMode==='mute'||!movie.paused||document.hidden||(ambient&&(voiceMode!=='on'||clip))){
+   after?.(false);return
  }
- if((clip===key)||(key===lastKey&&performance.now()-lastTime<900))return;
+ if(!guided&&(clip===key||(key===lastKey&&performance.now()-lastTime<900))){after?.(false);return}
  if(voiceMode==='manual')voiceMode='on';
- stopVoice();movie.pause();lastKey=clip=key;lastTime=performance.now();
- const token=ticket;syncVoice();
- caption.hidden=key==='reward';$('#caption span').textContent=lines[key];
- function finish(){if(ticket!==token)return;stopVoice();if(after)after()}
- audio.onended=finish;
- audio.onerror=()=>{if(ticket===token)setTimeout(finish,1800)};
- audio.src='assets/'+key+'.mp3?v=4';
- audio.play().catch(()=>{if(ticket===token)setTimeout(finish,1800)})
+ stopVoice();lastKey=clip=key;lastTime=performance.now();
+ const token=ticket;syncVoice();sound.talking(true);voiceDone=after;
+ caption.hidden=guided||key==='reward';$('#caption span').textContent=lines[key];
+ function finish(ok){if(ticket===token)stopVoice(ok)}
+ const watch=()=>{clearTimeout(voiceWatch);voiceWatch=setTimeout(()=>finish(false),6500)};
+ audio.onended=()=>finish(true);audio.onerror=()=>finish(false);
+ audio.onwaiting=watch;audio.onplaying=audio.onpause=()=>clearTimeout(voiceWatch);
+ audio.src='assets/'+key+'.mp3?v=111';watch();
+ audio.play().catch(()=>{if(ticket===token&&!(tour?.ownsVoice()&&tour.paused))finish(false)})
 }
 listen.onclick=()=>{
  const enabling=voiceMode!=='on';
  voiceMode=enabling?'on':'mute';
  try{sessionStorage.setItem('huazhao-muted',enabling?'0':'1')}catch{}
- stopVoice();lastKey='';
- if(enabling)speak(active===4?'greet':'day')
+ stopVoice();lastKey='';if(enabling&&!tour?.active)speak(active===4?'greet':'day')
 };
 syncVoice();
 $('#caption button').onclick=stopVoice;
-movie.onplay=stopVoice;
-$('#meet').onclick=()=>speak('hello',()=>{
- if(window.scrollY<innerHeight*.45)$('#film').scrollIntoView()
-});
+$('#meet').onclick=()=>tour.start();
 all('.actions a,.scroll,nav a,.brand,footer a').forEach(a=>a.addEventListener('click',stopVoice));
 $('#bye').onclick=()=>speak('goodbye');
 all('.questions button').forEach(b=>{
@@ -144,16 +271,17 @@ let welcomeTimer,visited=false;
 if('IntersectionObserver' in window){
  const arrival=new IntersectionObserver(([item])=>{
   clearTimeout(welcomeTimer);
+  if(tour?.active)return;
   if(!item.isIntersecting){if(clip==='greet'||clip==='touch')stopVoice();return}
   welcomeTimer=setTimeout(()=>{
-   if(!visited&&voiceMode==='on'&&!clip&&movie.paused&&!document.hidden&&!document.querySelector('dialog[open]')&&performance.now()-lastTime>3500){
+   if(!tour?.active&&!visited&&voiceMode==='on'&&!clip&&movie.paused&&!document.hidden&&!document.querySelector('dialog[open]')&&performance.now()-lastTime>3500){
     visited=true;speak('greet',null,true)
    }
   },500)
  },{rootMargin:'-10% 0px -28% 0px'});
  arrival.observe($('#voice h2'))
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice()});
+
 
 
 const previews=JSON.parse($('#previews').textContent);
@@ -165,7 +293,7 @@ cuts.forEach(([file,t,label])=>{
  $('.timeline').append(b)
 });
 movie.ontimeupdate=()=>all('.timeline button').forEach((b,i)=>b.classList.toggle('current',movie.currentTime>=cuts[i][1]&&(!cuts[i+1]||movie.currentTime<cuts[i+1][1])));
-if('IntersectionObserver' in window)new IntersectionObserver(entries=>{if(!entries[0].isIntersecting&&!movie.paused&&!document.fullscreenElement)movie.pause()}).observe(movie);
+if('IntersectionObserver' in window)new IntersectionObserver(entries=>{if(!tour?.film&&!entries[0].isIntersecting&&!movie.paused&&!document.fullscreenElement)movie.pause()}).observe(movie);
 const rooms=[
  ['花瓣屋檐','三层粉色花瓣沿着浅木色的檐口叠落。正中的木芙蓉招牌，把视线引向花神。'],
  ['两侧花架','左边挂团扇，右边陈列帆布袋。花枝从扇面延伸到布面，近看能找到不同深浅的花色。'],
@@ -294,18 +422,24 @@ function playAt(t){
  stopVoice();movie.controls=true;screenPlay.hidden=true;
  if(movie.error)movie.load();
  movie.currentTime=t;
- movie.play().catch(()=>{if(movie.paused){screenPlay.hidden=false;movie.controls=false}})
+ movie.play().catch(()=>{if(movie.paused){screenPlay.hidden=false;movie.controls=false;tour?.blocked()}})
 }
-screenPlay.onclick=()=>playAt(0);
+screenPlay.onclick=()=>tour?.film?tour.retry():playAt(0);
 movie.addEventListener('ended',()=>{movie.controls=false;screenPlay.hidden=false});
 movie.addEventListener('playing',()=>{movie.controls=true;screenPlay.hidden=true});
 const drawings=['stall','page-7','page-8'],drawingNames=['整体效果','三视图','拆解装配'],art=$('.houseArt img');
 let drawing=0;
 points.forEach(b=>b.innerHTML='<svg aria-hidden="true"><use href="#floret"/></svg>');
-function choose(k){
+function choose(k,ready){
  drawing=k;all('.modes button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===k)));
  points.forEach(b=>b.hidden=k!==0);$('.hotInfo').hidden=k!==0;
  art.alt='芙蓉小筑 · '+drawingNames[k];art.dataset.art=drawings[k];
+ if(ready){
+   loading.set(art,{});delete art.dataset.failed;
+   art.src=ready;
+   if(!motion.matches&&art.animate)art.animate([{opacity:.28},{opacity:1}],{duration:480,easing:'ease-out'});
+   return
+ }
  art.src=previews[['stall','elevations','parts'][k]];upgrade(art,drawings[k],true);
 }
 all('.modes button').forEach((b,k)=>b.onclick=()=>choose(k));

@@ -15,9 +15,11 @@ document.documentElement.dataset.season=phases[localPhase()]
 </script>
 <link rel="stylesheet" href="style.css?v=2">
 <link rel="stylesheet" href="exhibition.css?v=2">
-<script defer src="main.js?v=4"></script>
+<script defer src="main.js?v=111"></script>
 <link rel="stylesheet" href="activities.css?v=4">
-<script defer src="activities.js?v=4"></script>
+<script defer src="activities.js?v=111"></script>
+<link rel="stylesheet" href="tour.css?v=111">
+<script defer src="tour.js?v=111"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -34,6 +36,8 @@ document.documentElement.dataset.season=phases[localPhase()]
 <a href="#home" aria-current="location">初见</a><a href="#film">花影</a><a href="#house">花境</a><a href="#game">花戏</a><a href="#voice">花遇</a><a href="#book">花集</a>
 </nav>
 <div class="tools"><button class="listen" id="listen" aria-label="播放花神原声" aria-pressed="false"><svg><use href="#wave"/></svg><span>花神原声</span></button>
+<button class="listen" id="music" aria-label="开启背景音乐" title="开启背景音乐" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 17V6l12-3v12M8 10l12-3"/><ellipse cx="5" cy="18" rx="3" ry="2.6"/><ellipse cx="17" cy="16" rx="3" ry="2.6"/></svg></button>
+<button class="listen" id="mute" aria-label="全部静音" title="全部静音" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="ring" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="cross" d="M16 9l6 6m0-6l-6 6"/></svg></button>
 <button id="menu" aria-label="展开章节" aria-expanded="false" aria-controls="chapters"><i></i><i></i></button></div>
 </header>
 <main>
@@ -68,7 +72,7 @@ document.documentElement.dataset.season=phases[localPhase()]
 <div class="filmHead"><h2>一日花事</h2><span>木芙蓉花神短片　 /　 01′00″</span></div>
 <div class="cinema"><video controls playsinline webkit-playsinline x5-playsinline preload="none" poster="assets/cover.webp" aria-label="一日花事，一分钟宣传片，画面含中文字幕" src="assets/Huazhao_Web.mp4"></video><button id="screenPlay" aria-label="播放一日花事"><svg viewBox="0 0 40 40"><path fill="currentColor" d="M15 9L31 20 15 31Z"/></svg></button></div>
 <div class="timeline" aria-label="分镜跳转"></div>
-<details><summary>幕后手记 · 从花色到分镜</summary><p>先让三朵花在画面里并肩盛开，再把清晨、午后、入暮拆成三句旁白。镜头跟着裙摆上的花瓣走，来到小筑的檐下，最后落在团扇和书签上。</p><p>本片以 14 张关键帧记录主要画面，采用 D 版「秋水」配音。点选分镜可从对应段落观看。</p></details>
+<details><summary>幕后手记 · 一日花开</summary><p>从清晨的素白，到午后的浅粉，再到入暮的绯红，木芙蓉将一日的光阴藏进了花瓣。</p><p>我们循着花色的变化展开故事，让镜头掠过衣裙、檐角与花枝，最终停留在一柄团扇、一枚书签之上。</p><p>愿这一日的花开，也能在你的记忆里多停留片刻。</p></details>
 </div></section>
 <section id="house" class="page"><div class="wrap split">
 <div><div class="chapter"><span>03</span>花境</div><h2>芙蓉小筑</h2>
@@ -92,9 +96,9 @@ document.documentElement.dataset.season=phases[localPhase()]
 <img class="guide" data-art="wave" loading="lazy" alt="向你挥手的木芙蓉花神" width="826" height="1173">
 <div><div class="chapter"><span>05</span>花遇</div><h2>花神低语</h2>
 <p class="lead"><button id="greetLine">又见面啦，这一次，想和我聊些什么呢？</button></p>
-<div class="questions"><button data-audio="festival">花朝是什么日子？</button><button data-audio="day">醉芙蓉一天开几种颜色？</button><button data-audio="sleeve">衣袖里藏着什么？</button></div>
+<div class="questions"><button data-audio="D22">花朝是什么日子？</button><button data-audio="D21">醉芙蓉一天开几种颜色？</button><button data-audio="D15">衣袖里藏着什么？</button></div>
 <div id="replies" role="log" aria-label="本次对话" tabindex="0" hidden></div>
-<div class="suggest"><button>怎么逛？</button><button>摊位多大？</button><button>有哪些文创？</button></div>
+<div class="suggest"><button></button><button></button><button></button><button id="refresh">换一批</button></div>
 <form id="ask"><input id="query" aria-label="向花神提问" maxlength="160" autocomplete="off" placeholder="问问我花事、衣裳或小筑…"><button type="submit">发送</button></form>
 <div class="note">本地关键词导览 · 对话仅保留在本页<button id="clearLog" hidden>清空对话</button></div>
 </div>
@@ -103,13 +107,18 @@ document.documentElement.dataset.season=phases[localPhase()]
 <div class="chapter"><span>06</span>花集</div><h2>设计图鉴</h2>
 <p class="lead">从一朵花的标识，到一座花瓣小筑。</p>
 <div class="plates"></div>
-<div class="album"><button class="button main" id="read">在线翻阅画册</button><a href="assets/album.pdf" target="_blank" rel="noopener">打开 PDF ↗</a><a href="assets/album.pdf" download="花神木芙蓉-设计图集2026-轻量版.pdf">下载轻量版 · 18.19 MB ↓</a></div>
+<div class="album"><button class="button main" id="read">在线翻阅画册</button><a href="assets/album.pdf" target="_blank" rel="noopener">打开 PDF ↗</a><a href="assets/album.pdf" download="花神木芙蓉-设计图集2026-轻量版.pdf">下载轻量版 · 18.26 MB ↓</a></div>
 </div></section>
 </main>
-<footer><button id="bye"><svg><use href="#wave"/></svg>下次花开，也要来见我呀。</button>
+<footer id="farewell"><button id="bye"><svg><use href="#wave"/></svg>下次花开，也要来见我呀。</button>
 <p>苏州大学《人工智能基础》（人文艺术类）<br>木芙蓉花神组</p>
 <a href="#home">重回初见 ↑</a></footer>
 <div id="caption" hidden><span role="status"></span><button aria-label="停止播放">×</button></div>
+<aside id="tour" aria-label="秋水引游" hidden>
+  <p id="verse" role="status" hidden></p>
+  <div><strong id="stopName" aria-live="polite"></strong><button id="hold"></button><button id="next">跳过</button><button id="exit">退出</button></div>
+</aside>
+<div id="hint" role="status" hidden></div>
 <audio id="audio" preload="none"></audio>
 <dialog id="dream" aria-label="拾花入梦">
 <article>
@@ -133,7 +142,7 @@ document.documentElement.dataset.season=phases[localPhase()]
 <div id="notice" role="status"></div>
 <div id="summary" hidden><img alt=""><h3></h3><p></p><small></small><button class="button main"></button><button id="rewardLine" hidden>拾了这么多花呀……可以分我一朵吗？</button></div>
 </div>
-<p class="rules">左右移动花篮 · 同色加分 · 接错或漏接目标会断连</p>
+<div class="gameTools"><button id="gameMusic">开启音乐</button><button id="gameMute">全部静音</button><button id="walkOn" hidden>继续游览</button><button id="endWalk" hidden>退出导览</button></div><p class="rules">左右移动花篮 · 同色加分 · 接错或漏接目标会断连</p>
 </article>
 </dialog>
 <dialog id="viewer" aria-label="设计图大图"><div><button class="close" aria-label="关闭大图">×</button><div class="zoomArea"><img alt="" draggable="false"><button class="retry" hidden>重新载入大图</button></div><div class="viewerControls"><button aria-label="上一幅">←</button><span></span><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button aria-label="下一幅">→</button></div></div></dialog>
