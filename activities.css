@@ -1,0 +1,60 @@
+#playFlowers,#summary button{margin:auto;width:auto;padding:0 1.6em}
+.direct{margin:2.2em 0 0;font-size:14px;letter-spacing:.09em}
+#game .pick{margin-top:2em}
+#dream{color:var(--body);background:var(--paper);max-width:780px;max-height:920px;height:100vh;height:100dvh;width:100%;overflow:hidden;touch-action:none;overscroll-behavior:none;user-select:none;z-index:50;margin:auto}
+#dream article{display:flex;flex-direction:column;height:100%;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.dreamHead,.scoreline,#target,#ask,.note,.suggest{display:flex;align-items:center}
+.dreamHead,.scoreline{padding:0 4%;gap:3%;font-size:clamp(13px,3.4vw,17px);justify-content:space-between}
+.dreamHead strong{margin-right:auto;letter-spacing:.17em;color:var(--ink);font-size:1.3em}
+.dreamHead button{height:46px;padding:0 4px}
+#quit{font:26px Arial}
+.scoreline{height:56px;border-top:1px solid var(--soft)}
+#dream b{color:var(--accent);font-variant-numeric:tabular-nums}
+#target{gap:.5em}
+#target img{width:32px;border-radius:50%}
+.progress{height:3px;background:var(--wash)}
+.progress i{display:block;background:var(--accent);height:100%;transform-origin:left}
+#field{flex:1;position:relative;overflow:hidden;outline:0;touch-action:none;background:linear-gradient(160deg,var(--paper),var(--wash));isolation:isolate;cursor:ew-resize;min-height:0}
+#field:before,#field:after{content:"";position:absolute;inset:0;z-index:-1;background:url(assets/waterside.webp) right bottom / 76% auto no-repeat;mix-blend-mode:multiply;opacity:.38;mask-image:linear-gradient(to top,#000,transparent 74%)}
+#field:after{background:url(assets/sprig.webp) top left / 44% auto no-repeat;mask-image:radial-gradient(ellipse 38% 24% at top left,#000 40%,transparent 100%)}
+#basket,#drops img{position:absolute;transform:translateX(-50%);pointer-events:none}
+#basket{bottom:8%;left:50%;width:clamp(75px,22%,122px);line-height:0}
+#drops img{width:clamp(34px,10.5%,56px);border-radius:50%;box-shadow:0 0 0 2px #fff9,0 4px 12px #70223c26}
+#notice{position:absolute;top:35%;left:50%;transform:translateX(-50%);color:var(--accent);font-size:clamp(19px,4vw,27px);letter-spacing:.08em;white-space:nowrap;text-shadow:0 1px 6px white;pointer-events:none}
+#summary{position:absolute;inset:0;background:var(--paper);text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(10px,2.5vh,26px);padding:4%;cursor:default}
+#summary img{width:min(32%,145px,18vh);border-radius:50%;outline:1px solid var(--soft);outline-offset:6px}
+#summary h3{font-size:clamp(22px,4vw,32px)}
+#summary small{font:14px/1.7 var(--ui);margin:0}
+#summary button{margin:0}
+.rules{padding:12px 4px;text-align:center;font-size:clamp(11px,3vw,15px)}
+#replies{max-height:285px;overflow:auto;overscroll-behavior:contain;padding:0 .7em 0 0;margin-top:1.2em;scrollbar-width:thin;overflow-wrap:anywhere}
+#replies article{padding:.7em 0;border-bottom:1px solid var(--soft)}
+#replies h3{font-size:15px;color:var(--accent);margin-bottom:.5em;line-height:1.7}
+#replies button,#replies a,#clearLog{color:var(--accent);font-size:14px;border-bottom:1px solid var(--soft);margin:.5em 1em 0 0}
+.suggest{gap:.7em 1.1em;flex-wrap:wrap;margin:1.4em 0 .7em}
+.suggest button{font-size:14px;color:var(--accent);padding:.45em 0}
+#ask{border:1px solid var(--soft);background:#fff9f573;padding-left:12px}
+#query{flex:1;min-width:0;background:none;color:var(--ink);border:0;font:16px/1.6 var(--ui);padding:9px 0}
+#ask button{background:var(--accent);color:white;padding:10px 1.2em}
+.note{justify-content:space-between;font-size:12px;margin-top:10px}
+#clearLog{margin:0;font-size:12px}
+@media(max-height:500px){
+ #dream article{padding:0}
+ .dreamHead button,.scoreline{height:36px}
+ .rules{padding:3px}
+ #basket{width:74px}
+ #drops img{width:30px}
+ #summary{gap:6px;padding:3px;font-size:13px}
+ #summary img{display:none}
+ #summary button{height:34px}
+}
+@media(max-width:370px){.dreamHead,.scoreline{padding:0 2%;gap:1%}.suggest{gap:.6em}}
+
+#field:before{mask-image:radial-gradient(ellipse 75% 65% at right bottom,black 32%,transparent)}
+
+.guide{cursor:pointer}
+#greetLine{text-align:left;letter-spacing:.05em}
+#summary #rewardLine{font-size:14px;line-height:1.5;padding:3px 0;color:var(--accent)}
+.listen[data-playing=false] svg{animation:none}
+#caption span{overflow-wrap:anywhere}
+@media(max-height:500px){#summary #rewardLine{font-size:12px;padding:0}}
